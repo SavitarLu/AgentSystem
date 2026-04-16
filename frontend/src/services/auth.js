@@ -5,6 +5,23 @@ export const login = async (payload) => {
   return data
 }
 
+export const getWeChatLoginStatus = async () => {
+  const { data } = await http.get('/auth/wechat/status')
+  return data
+}
+
+export const getWeChatAuthorizeUrl = async (redirect) => {
+  const { data } = await http.get('/auth/wechat/authorize-url', {
+    params: { redirect },
+  })
+  return data
+}
+
+export const exchangeWeChatTicket = async (ticket) => {
+  const { data } = await http.post('/auth/wechat/exchange', { ticket })
+  return data
+}
+
 export const getCurrentUser = async () => {
   const { data } = await http.get('/auth/me')
   return data

@@ -1,6 +1,7 @@
 package com.codebuddy.demo.controller;
 
 import com.codebuddy.demo.dto.ReportQueryResponse;
+import com.codebuddy.demo.security.RequiredPermission;
 import com.codebuddy.demo.service.ReportService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,6 +13,7 @@ import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/reports")
+@RequiredPermission("REPORT_VIEW")
 public class ReportController {
 
     private final ReportService reportService;

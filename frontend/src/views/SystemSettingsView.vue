@@ -2,11 +2,22 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getSettings, updateSetting } from '../services/auth'
+import { getRequestErrorMessage } from '../utils/feedback'
 
 const loading = ref(false)
 const savingIds = ref([])
 const settings = ref([])
 const draftValues = reactive({})
+const settingHints = {
+  wechat_mp_enabled: '填 true 开启微信公众号网页授权登录，填 false 关闭。',
+  wechat_mp_app_id: '公众号后台的 AppID。',
+  wechat_mp_app_secret: '公众号后台的 AppSecret。',
+  wechat_mp_redirect_uri: '配置为微信网页授权回调地址，例如 https://你的域名/api/auth/wechat/callback 。',
+  wechat_mp_frontend_login_url: '配置为前端登录页完整地址，例如 https://你的域名/login 。',
+  wechat_mp_scope: '可填 snsapi_base 或 snsapi_userinfo，默认推荐 snsapi_base。',
+  wechat_mp_auto_create_user: '填 true 后，首次授权的新微信会自动创建系统账号。',
+  wechat_mp_default_group_code: '自动创建账号时要加入的用户组编码，例如 ADMIN；不填则只创建账号不分配权限。',
+}
 
 const groupedSettings = computed(() => {
   return settings.value.reduce((acc, item) => {
@@ -17,6 +28,8 @@ const groupedSettings = computed(() => {
     return acc
   }, {})
 })
+const categoryEntries = computed(() => Object.entries(groupedSettings.value))
+const getSettingHint = (settingKey) => settingHints[settingKey] || ''
 
 const loadSettings = async () => {
   loading.value = true
@@ -27,13 +40,17 @@ const loadSettings = async () => {
       draftValues[item.id] = item.value
     })
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '加载系统设置失败')
+    ElMessage.error(getRequestErrorMessage(error, '加载系统设置失败'))
   } finally {
     loading.value = false
   }
 }
 
 const saveSetting = async (item) => {
+  if (savingIds.value.includes(item.id)) {
+    return
+  }
+
   savingIds.value = [...savingIds.value, item.id]
   try {
     const updated = await updateSetting(item.id, { value: String(draftValues[item.id] ?? '').trim() })
@@ -44,7 +61,7 @@ const saveSetting = async (item) => {
     }
     ElMessage.success(`已保存 ${item.name}`)
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '保存系统设置失败')
+    ElMessage.error(getRequestErrorMessage(error, '保存系统设置失败'))
   } finally {
     savingIds.value = savingIds.value.filter((id) => id !== item.id)
   }
@@ -55,7 +72,11 @@ onMounted(loadSettings)
 
 <template>
   <div class="page-grid" v-loading="loading">
-    <el-card v-for="(items, category) in groupedSettings" :key="category" class="panel" shadow="never">
+    <el-card v-if="categoryEntries.length === 0 && !loading" class="panel empty-panel" shadow="never">
+      <el-empty description="当前没有系统配置项，初始化后会展示在这里。" :image-size="96" />
+    </el-card>
+
+    <el-card v-for="[category, items] in categoryEntries" :key="category" class="panel" shadow="never">
       <template #header>
         <div class="header-row">
           <div>
@@ -70,10 +91,13 @@ onMounted(loadSettings)
           <div>
             <strong>{{ item.name }}</strong>
             <p>{{ item.settingKey }}</p>
+            <p v-if="getSettingHint(item.settingKey)" class="setting-hint">{{ getSettingHint(item.settingKey) }}</p>
           </div>
           <div class="setting-editor">
-            <el-input v-model="draftValues[item.id]" type="textarea" :rows="2" />
-            <el-button type="primary" :loading="savingIds.includes(item.id)" @click="saveSetting(item)">保存</el-button>
+            <el-input v-model="draftValues[item.id]" :disabled="savingIds.includes(item.id)" type="textarea" :rows="2" />
+            <el-button type="primary" :loading="savingIds.includes(item.id)" @click="saveSetting(item)">
+              {{ savingIds.includes(item.id) ? '保存中...' : '保存' }}
+            </el-button>
           </div>
         </div>
       </div>
@@ -132,6 +156,11 @@ h3 {
   color: #909399;
 }
 
+.setting-hint {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 .setting-editor {
   display: flex;
   gap: 12px;
@@ -140,6 +169,10 @@ h3 {
 
 .setting-editor .el-input {
   flex: 1;
+}
+
+.empty-panel {
+  padding: 12px 0;
 }
 
 @media (max-width: 960px) {

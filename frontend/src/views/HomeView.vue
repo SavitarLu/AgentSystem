@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { createUser, deleteUser, getCurrentUser, getUsers, updateUser } from '../services/auth'
+import { confirmDeleteAction } from '../utils/confirm'
+import { getRequestErrorMessage } from '../utils/feedback'
 import { clearAuthSession, getAuthSession, saveAuthSession } from '../utils/auth'
 
 const router = useRouter()
@@ -24,6 +26,12 @@ const form = reactive({
 const isCreateMode = computed(() => dialogMode.value === 'create')
 const dialogTitle = computed(() => (isCreateMode.value ? '新增用户' : '编辑用户'))
 const passwordPlaceholder = computed(() => (isCreateMode.value ? '请输入密码' : '留空表示不修改密码'))
+const submitButtonText = computed(() => {
+  if (submitting.value) {
+    return isCreateMode.value ? '创建中...' : '保存中...'
+  }
+  return isCreateMode.value ? '创建用户' : '保存修改'
+})
 
 const passwordValidator = (_rule, value, callback) => {
   if (isCreateMode.value && !value) {
@@ -71,8 +79,7 @@ const loadPageData = async () => {
     updateStoredCurrentUser(profile)
     await loadUsers()
   } catch (error) {
-    const message = error.response?.data?.message || '获取数据失败'
-    ElMessage.error(message)
+    ElMessage.error(getRequestErrorMessage(error, '获取数据失败'))
   } finally {
     pageLoading.value = false
   }
@@ -146,8 +153,7 @@ const submitForm = async () => {
     dialogVisible.value = false
     await loadUsers()
   } catch (error) {
-    const message = error.response?.data?.message || '保存用户失败'
-    ElMessage.error(message)
+    ElMessage.error(getRequestErrorMessage(error, '保存用户失败'))
   } finally {
     submitting.value = false
   }
@@ -155,6 +161,11 @@ const submitForm = async () => {
 
 const handleDelete = async (row) => {
   try {
+    const confirmed = await confirmDeleteAction(`确定删除用户 "${row.username}" 吗？`)
+    if (!confirmed) {
+      return
+    }
+
     await deleteUser(row.id)
     ElMessage.success('用户删除成功')
 
@@ -167,8 +178,7 @@ const handleDelete = async (row) => {
 
     await loadUsers()
   } catch (error) {
-    const message = error.response?.data?.message || '删除用户失败'
-    ElMessage.error(message)
+    ElMessage.error(getRequestErrorMessage(error, '删除用户失败'))
   }
 }
 
@@ -224,15 +234,14 @@ onMounted(loadPageData)
           <el-table-column label="操作" width="220" fixed="right">
             <template #default="scope">
               <div class="actions">
-                <el-button link type="primary" @click="openEditDialog(scope.row)">编辑</el-button>
-                <el-popconfirm title="确定删除这个用户吗？" @confirm="handleDelete(scope.row)">
-                  <template #reference>
-                    <el-button link type="danger">删除</el-button>
-                  </template>
-                </el-popconfirm>
+              <el-button link type="primary" @click="openEditDialog(scope.row)">编辑</el-button>
+              <el-button link type="danger" @click="handleDelete(scope.row)">删除</el-button>
               </div>
             </template>
           </el-table-column>
+          <template #empty>
+            <el-empty class="table-empty" description="当前还没有用户数据，可以先新增一个账号。" :image-size="88" />
+          </template>
         </el-table>
       </el-card>
     </div>
@@ -248,8 +257,8 @@ onMounted(loadPageData)
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" :loading="submitting" @click="submitForm">保存</el-button>
+          <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
+          <el-button type="primary" :loading="submitting" @click="submitForm">{{ submitButtonText }}</el-button>
         </div>
       </template>
     </el-dialog>
@@ -313,6 +322,10 @@ h2 {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.table-empty {
+  padding: 28px 0;
 }
 
 @media (max-width: 768px) {

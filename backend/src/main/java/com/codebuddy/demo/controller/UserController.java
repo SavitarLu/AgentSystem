@@ -4,6 +4,7 @@ import com.codebuddy.demo.dto.UserCreateRequest;
 import com.codebuddy.demo.dto.UserResponse;
 import com.codebuddy.demo.dto.UserUpdateRequest;
 import com.codebuddy.demo.model.UserAccount;
+import com.codebuddy.demo.security.RequiredPermission;
 import com.codebuddy.demo.service.UserManagementService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
+@RequiredPermission("USER_MANAGE")
 public class UserController {
 
     private final UserManagementService userManagementService;

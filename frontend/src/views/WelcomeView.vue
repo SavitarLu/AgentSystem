@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import { getDashboardSummary } from '../services/auth'
+import { getRequestErrorMessage } from '../utils/feedback'
 import { getAuthSession, getSessionUser } from '../utils/auth'
 
 const loading = ref(true)
@@ -27,6 +29,8 @@ const loadSummary = async () => {
     notices.value = data.notices || []
     stats.value = data.stats || stats.value
     recentLogs.value = data.recentLogs || []
+  } catch (error) {
+    ElMessage.error(getRequestErrorMessage(error, '加载欢迎页数据失败'))
   } finally {
     loading.value = false
   }
@@ -77,11 +81,12 @@ onUnmounted(() => {
               <span>滚动公告</span>
             </div>
           </template>
-          <el-carousel direction="vertical" :autoplay="true" height="180px" indicator-position="none">
+          <el-carousel v-if="notices.length > 0" direction="vertical" :autoplay="true" height="180px" indicator-position="none">
             <el-carousel-item v-for="(notice, index) in notices" :key="index">
               <div class="notice-item">{{ notice }}</div>
             </el-carousel-item>
           </el-carousel>
+          <el-empty v-else class="panel-empty" description="暂时没有公告，系统运行正常。" :image-size="84" />
         </el-card>
       </el-col>
     </el-row>
@@ -119,7 +124,7 @@ onUnmounted(() => {
           <span>最新操作记录</span>
         </div>
       </template>
-      <el-timeline>
+      <el-timeline v-if="recentLogs.length > 0">
         <el-timeline-item v-for="item in recentLogs" :key="item.id" :timestamp="item.createdAt" placement="top">
           <div class="timeline-item">
             <strong>{{ item.module }} / {{ item.action }}</strong>
@@ -128,6 +133,7 @@ onUnmounted(() => {
           </div>
         </el-timeline-item>
       </el-timeline>
+      <el-empty v-else class="panel-empty" description="还没有最近操作记录，完成一次管理动作后会显示在这里。" :image-size="84" />
     </el-card>
   </div>
 </template>
@@ -218,6 +224,10 @@ h3 {
 .timeline-item span {
   color: #909399;
   font-size: 13px;
+}
+
+.panel-empty {
+  padding: 18px 0;
 }
 
 @media (max-width: 960px) {

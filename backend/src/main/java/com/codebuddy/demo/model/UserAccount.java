@@ -21,6 +21,9 @@ public class UserAccount {
     @Column(name = "password", nullable = false, length = 100)
     private String password;
 
+    @Column(name = "wechat_open_id", unique = true, length = 128)
+    private String wechatOpenId;
+
     public Long getId() {
         return id;
     }
@@ -39,5 +42,13 @@ public class UserAccount {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getWechatOpenId() {
+        return wechatOpenId;
+    }
+
+    public void setWechatOpenId(String wechatOpenId) {
+        this.wechatOpenId = wechatOpenId;
     }
 }

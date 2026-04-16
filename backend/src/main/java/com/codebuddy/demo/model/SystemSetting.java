@@ -24,7 +24,7 @@ public class SystemSetting {
     @Column(nullable = false, length = 50)
     private String category;
 
-    @Column(nullable = false, length = 1000)
+    @Column(name = "setting_value", nullable = false, length = 1000)
     private String value;
 
     public Long getId() {

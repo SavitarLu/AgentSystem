@@ -9,5 +9,9 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     Optional<UserAccount> findByUsername(String username);
 
+    Optional<UserAccount> findByWechatOpenId(String wechatOpenId);
+
     boolean existsByUsername(String username);
+
+    boolean existsByWechatOpenId(String wechatOpenId);
 }

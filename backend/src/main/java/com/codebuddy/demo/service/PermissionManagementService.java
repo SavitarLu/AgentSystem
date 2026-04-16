@@ -42,12 +42,13 @@ public class PermissionManagementService {
 
     @Transactional
     public PermissionResponse createPermission(PermissionRequest request, String operator) {
-        if (permissionItemRepository.existsByCode(request.code())) {
+        String code = request.code().trim();
+        if (permissionItemRepository.existsByCode(code)) {
             throw new ConflictException("权限编码已存在");
         }
 
         PermissionItem item = new PermissionItem();
-        item.setCode(request.code().trim());
+        item.setCode(code);
         item.setName(request.name().trim());
         item.setModule(request.module().trim());
         item.setDescription(normalize(request.description()));
@@ -59,12 +60,13 @@ public class PermissionManagementService {
     @Transactional
     public PermissionResponse updatePermission(Long id, PermissionRequest request, String operator) {
         PermissionItem item = findPermission(id);
-        if (permissionItemRepository.existsByCodeAndIdNot(request.code(), id)) {
+        String code = request.code().trim();
+        if (permissionItemRepository.existsByCodeAndIdNot(code, id)) {
             throw new ConflictException("权限编码已存在");
         }
 
         String previousCode = item.getCode();
-        item.setCode(request.code().trim());
+        item.setCode(code);
         item.setName(request.name().trim());
         item.setModule(request.module().trim());
         item.setDescription(normalize(request.description()));

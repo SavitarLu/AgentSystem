@@ -2,9 +2,13 @@
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { createPermission, deletePermission, getPermissions, updatePermission } from '../services/auth'
+import { confirmDeleteAction } from '../utils/confirm'
+import { getRequestErrorMessage } from '../utils/feedback'
 
 const loading = ref(false)
+const refreshing = ref(false)
 const submitting = ref(false)
+const deletingId = ref(null)
 const permissions = ref([])
 const dialogVisible = ref(false)
 const dialogMode = ref('create')
@@ -19,6 +23,12 @@ const form = reactive({
 })
 
 const isCreateMode = computed(() => dialogMode.value === 'create')
+const submitButtonText = computed(() => {
+  if (submitting.value) {
+    return isCreateMode.value ? '创建中...' : '保存中...'
+  }
+  return isCreateMode.value ? '创建权限' : '保存修改'
+})
 
 const rules = {
   code: [{ required: true, message: '请输入权限编码', trigger: 'blur' }],
@@ -26,12 +36,19 @@ const rules = {
   module: [{ required: true, message: '请输入所属模块', trigger: 'blur' }],
 }
 
-const loadPermissions = async () => {
+const loadPermissions = async (options = {}) => {
+  const { refreshIndicator = false } = options
   loading.value = true
+  if (refreshIndicator) {
+    refreshing.value = true
+  }
   try {
     permissions.value = await getPermissions()
+  } catch (error) {
+    ElMessage.error(getRequestErrorMessage(error, '加载权限列表失败'))
   } finally {
     loading.value = false
+    refreshing.value = false
   }
 }
 
@@ -92,7 +109,7 @@ const submitForm = async () => {
     dialogVisible.value = false
     await loadPermissions()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '保存权限失败')
+    ElMessage.error(getRequestErrorMessage(error, '保存权限失败'))
   } finally {
     submitting.value = false
   }
@@ -100,11 +117,23 @@ const submitForm = async () => {
 
 const handleDelete = async (row) => {
   try {
+    if (deletingId.value) {
+      return
+    }
+
+    const confirmed = await confirmDeleteAction(`确定删除权限 "${row.code}" 吗？`)
+    if (!confirmed) {
+      return
+    }
+
+    deletingId.value = row.id
     await deletePermission(row.id)
     ElMessage.success('权限删除成功')
     await loadPermissions()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '删除权限失败')
+    ElMessage.error(getRequestErrorMessage(error, '删除权限失败'))
+  } finally {
+    deletingId.value = null
   }
 }
 
@@ -120,8 +149,8 @@ onMounted(loadPermissions)
           <p class="helper-text">维护菜单与操作权限点，可供用户组统一分配。</p>
         </div>
         <div class="toolbar">
-          <el-button @click="loadPermissions">刷新</el-button>
-          <el-button type="primary" @click="openCreateDialog">新增权限</el-button>
+          <el-button :loading="refreshing" @click="loadPermissions({ refreshIndicator: true })">刷新</el-button>
+          <el-button type="primary" :disabled="submitting || deletingId !== null" @click="openCreateDialog">新增权限</el-button>
         </div>
       </div>
     </template>
@@ -134,39 +163,55 @@ onMounted(loadPermissions)
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="scope">
           <div class="actions">
-            <el-button link type="primary" @click="openEditDialog(scope.row)">编辑</el-button>
-            <el-popconfirm title="确定删除这个权限吗？" @confirm="handleDelete(scope.row)">
-              <template #reference>
-                <el-button link type="danger">删除</el-button>
-              </template>
-            </el-popconfirm>
+            <el-button link type="primary" :disabled="submitting || deletingId !== null" @click="openEditDialog(scope.row)">编辑</el-button>
+            <el-button
+              link
+              type="danger"
+              :loading="deletingId === scope.row.id"
+              :disabled="submitting || (deletingId !== null && deletingId !== scope.row.id)"
+              @click="handleDelete(scope.row)"
+            >
+              删除
+            </el-button>
           </div>
         </template>
       </el-table-column>
+      <template #empty>
+        <el-empty class="table-empty" description="当前没有权限点，先补充基础权限再分配给用户组。" :image-size="88" />
+      </template>
     </el-table>
 
-    <el-dialog v-model="dialogVisible" :title="isCreateMode ? '新增权限' : '编辑权限'" width="520px">
+    <el-drawer
+      v-model="dialogVisible"
+      class="form-drawer"
+      :title="isCreateMode ? '新增权限' : '编辑权限'"
+      direction="rtl"
+      size="min(520px, 92vw)"
+      append-to-body
+      :close-on-click-modal="false"
+      :close-on-press-escape="!submitting"
+    >
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
         <el-form-item label="权限编码" prop="code">
-          <el-input v-model="form.code" placeholder="如 USER_MANAGE" />
+          <el-input v-model="form.code" :disabled="submitting" placeholder="如 USER_MANAGE" />
         </el-form-item>
         <el-form-item label="权限名称" prop="name">
-          <el-input v-model="form.name" placeholder="如 用户管理" />
+          <el-input v-model="form.name" :disabled="submitting" placeholder="如 用户管理" />
         </el-form-item>
         <el-form-item label="所属模块" prop="module">
-          <el-input v-model="form.module" placeholder="如 组织权限" />
+          <el-input v-model="form.module" :disabled="submitting" placeholder="如 组织权限" />
         </el-form-item>
         <el-form-item label="说明">
-          <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入权限说明" />
+          <el-input v-model="form.description" :disabled="submitting" type="textarea" :rows="3" placeholder="请输入权限说明" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" :loading="submitting" @click="submitForm">保存</el-button>
+        <div class="drawer-footer">
+          <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
+          <el-button type="primary" :loading="submitting" @click="submitForm">{{ submitButtonText }}</el-button>
         </div>
       </template>
-    </el-dialog>
+    </el-drawer>
   </el-card>
 </template>
 
@@ -181,7 +226,7 @@ onMounted(loadPermissions)
 .header-row,
 .toolbar,
 .actions,
-.dialog-footer {
+.drawer-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -200,5 +245,18 @@ h3 {
 .helper-text {
   margin: 8px 0 0;
   color: #606266;
+}
+
+.form-drawer :deep(.el-drawer__header) {
+  margin-bottom: 0;
+  padding-bottom: 20px;
+}
+
+.form-drawer :deep(.el-drawer__body) {
+  padding-top: 8px;
+}
+
+.table-empty {
+  padding: 28px 0;
 }
 </style>

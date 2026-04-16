@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getReportData } from '../services/auth'
+import { getRequestErrorMessage } from '../utils/feedback'
 
 const loading = ref(false)
 const modules = ['登录鉴权', '用户管理', '用户组管理', '权限管理', '系统设置']
@@ -13,9 +14,16 @@ const filters = reactive({
 const stats = ref({ userCount: 0, groupCount: 0, permissionCount: 0, settingCount: 0, logCount: 0 })
 const total = ref(0)
 const logs = ref([])
+const queryButtonText = ref('查询')
+const reportEmptyDescription = ref('当前还没有审计日志，执行一些管理操作后再回来查看。')
 
 const loadReports = async () => {
+  if (loading.value) {
+    return
+  }
+
   loading.value = true
+  queryButtonText.value = '查询中...'
   try {
     const params = {}
     if (filters.module) {
@@ -32,10 +40,14 @@ const loadReports = async () => {
     stats.value = data.stats
     total.value = data.total
     logs.value = data.logs
+    reportEmptyDescription.value = Object.keys(params).length
+      ? '当前筛选条件下没有匹配的审计日志。'
+      : '当前还没有审计日志，执行一些管理操作后再回来查看。'
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '加载报表失败')
+    ElMessage.error(getRequestErrorMessage(error, '加载报表失败'))
   } finally {
     loading.value = false
+    queryButtonText.value = '查询'
   }
 }
 
@@ -63,16 +75,17 @@ onMounted(loadReports)
 
       <el-form inline class="filter-form">
         <el-form-item label="模块">
-          <el-select v-model="filters.module" clearable placeholder="全部模块" style="width: 180px">
+          <el-select v-model="filters.module" :disabled="loading" clearable placeholder="全部模块" style="width: 180px">
             <el-option v-for="item in modules" :key="item" :label="item" :value="item" />
           </el-select>
         </el-form-item>
         <el-form-item label="关键字">
-          <el-input v-model="filters.keyword" placeholder="搜索动作、详情、操作人" clearable style="width: 240px" />
+          <el-input v-model="filters.keyword" :disabled="loading" placeholder="搜索动作、详情、操作人" clearable style="width: 240px" />
         </el-form-item>
         <el-form-item label="时间范围">
           <el-date-picker
             v-model="filters.dateRange"
+            :disabled="loading"
             type="datetimerange"
             start-placeholder="开始时间"
             end-placeholder="结束时间"
@@ -80,8 +93,8 @@ onMounted(loadReports)
           />
         </el-form-item>
         <el-form-item>
-          <el-button @click="resetFilters">重置</el-button>
-          <el-button type="primary" @click="loadReports">查询</el-button>
+          <el-button :disabled="loading" @click="resetFilters">重置</el-button>
+          <el-button type="primary" :loading="loading" @click="loadReports">{{ queryButtonText }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -100,6 +113,9 @@ onMounted(loadReports)
         <el-table-column prop="action" label="动作" min-width="140" />
         <el-table-column prop="operator" label="操作人" min-width="140" />
         <el-table-column prop="detail" label="详情" min-width="320" />
+        <template #empty>
+          <el-empty class="table-empty" :description="reportEmptyDescription" :image-size="88" />
+        </template>
       </el-table>
     </el-card>
   </div>
@@ -154,5 +170,9 @@ h3 {
 
 .stat-card strong {
   font-size: 28px;
+}
+
+.table-empty {
+  padding: 28px 0;
 }
 </style>

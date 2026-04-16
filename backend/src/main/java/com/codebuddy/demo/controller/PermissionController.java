@@ -3,6 +3,7 @@ package com.codebuddy.demo.controller;
 import com.codebuddy.demo.dto.PermissionRequest;
 import com.codebuddy.demo.dto.PermissionResponse;
 import com.codebuddy.demo.model.UserAccount;
+import com.codebuddy.demo.security.RequiredPermission;
 import com.codebuddy.demo.service.PermissionManagementService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -21,6 +22,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/permissions")
+@RequiredPermission("PERMISSION_MANAGE")
 public class PermissionController {
 
     private final PermissionManagementService permissionManagementService;

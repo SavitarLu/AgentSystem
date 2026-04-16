@@ -1,34 +1,46 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { clearAuthSession, getSessionUser } from '../utils/auth'
+import { navigationItems } from '../constants/navigation'
+import { getCurrentUser } from '../services/auth'
+import { clearAuthSession, getAuthSession, hasPermission, updateSessionUser } from '../utils/auth'
 
 const router = useRouter()
 const route = useRoute()
-
-const menus = [
-  { index: '/welcome', label: '欢迎页' },
-  { index: '/users', label: '用户管理' },
-  { index: '/reports', label: '报表查询' },
-  { index: '/settings', label: '系统设置' },
-  { index: '/groups', label: '用户组管理' },
-  { index: '/permissions', label: '权限管理' },
-]
+const sessionUser = ref(getAuthSession()?.user || null)
 
 const activeMenu = computed(() => route.path)
 const pageTitle = computed(() => route.meta.title || '智能执行系统')
-const currentUser = computed(() => getSessionUser())
+const currentUser = computed(() => sessionUser.value)
+const menus = computed(() => navigationItems.filter((item) => hasPermission(item.permission, sessionUser.value)))
 
 const handleSelect = (index) => {
   router.push(index)
 }
 
+const refreshCurrentUser = async () => {
+  if (!getAuthSession()?.token) {
+    return
+  }
+
+  try {
+    const profile = await getCurrentUser()
+    updateSessionUser(profile)
+    sessionUser.value = profile
+  } catch {
+    // Let the global HTTP interceptor handle expired sessions.
+  }
+}
+
 const logout = async () => {
   clearAuthSession()
+  sessionUser.value = null
   ElMessage.success('已退出登录')
   await router.push('/login')
 }
+
+onMounted(refreshCurrentUser)
 </script>
 
 <template>

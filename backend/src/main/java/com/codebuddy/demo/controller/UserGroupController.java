@@ -3,6 +3,7 @@ package com.codebuddy.demo.controller;
 import com.codebuddy.demo.dto.UserGroupRequest;
 import com.codebuddy.demo.dto.UserGroupResponse;
 import com.codebuddy.demo.model.UserAccount;
+import com.codebuddy.demo.security.RequiredPermission;
 import com.codebuddy.demo.service.UserGroupManagementService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -21,6 +22,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/groups")
+@RequiredPermission("GROUP_MANAGE")
 public class UserGroupController {
 
     private final UserGroupManagementService userGroupManagementService;

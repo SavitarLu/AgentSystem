@@ -2,9 +2,13 @@
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { createGroup, deleteGroup, getGroups, getPermissions, getUsers, updateGroup } from '../services/auth'
+import { confirmDeleteAction } from '../utils/confirm'
+import { getRequestErrorMessage } from '../utils/feedback'
 
 const loading = ref(false)
+const refreshing = ref(false)
 const submitting = ref(false)
+const deletingId = ref(null)
 const groups = ref([])
 const userOptions = ref([])
 const permissionOptions = ref([])
@@ -22,6 +26,12 @@ const form = reactive({
 })
 
 const isCreateMode = computed(() => dialogMode.value === 'create')
+const submitButtonText = computed(() => {
+  if (submitting.value) {
+    return isCreateMode.value ? '创建中...' : '保存中...'
+  }
+  return isCreateMode.value ? '创建用户组' : '保存修改'
+})
 
 const rules = {
   code: [
@@ -35,22 +45,35 @@ const rules = {
 }
 
 const loadOptions = async () => {
-  const [users, permissions] = await Promise.all([getUsers(), getPermissions()])
-  userOptions.value = users
-  permissionOptions.value = permissions
-}
-
-const loadGroups = async () => {
-  loading.value = true
   try {
-    groups.value = await getGroups()
-  } finally {
-    loading.value = false
+    const [users, permissions] = await Promise.all([getUsers(), getPermissions()])
+    userOptions.value = users
+    permissionOptions.value = permissions
+  } catch (error) {
+    ElMessage.error(getRequestErrorMessage(error, '加载用户组选项失败'))
+    throw error
   }
 }
 
-const loadAll = async () => {
-  await Promise.all([loadOptions(), loadGroups()])
+const loadGroups = async (options = {}) => {
+  const { refreshIndicator = false } = options
+  loading.value = true
+  if (refreshIndicator) {
+    refreshing.value = true
+  }
+  try {
+    groups.value = await getGroups()
+  } catch (error) {
+    ElMessage.error(getRequestErrorMessage(error, '加载用户组列表失败'))
+  } finally {
+    loading.value = false
+    refreshing.value = false
+  }
+}
+
+const loadAll = async (options = {}) => {
+  const { refreshIndicator = false } = options
+  await Promise.all([loadOptions(), loadGroups({ refreshIndicator })])
 }
 
 const resetForm = () => {
@@ -111,9 +134,9 @@ const submitForm = async () => {
       ElMessage.success('用户组更新成功')
     }
     dialogVisible.value = false
-    await loadGroups()
+    await loadGroups({ refreshIndicator: false })
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '保存用户组失败')
+    ElMessage.error(getRequestErrorMessage(error, '保存用户组失败'))
   } finally {
     submitting.value = false
   }
@@ -121,11 +144,23 @@ const submitForm = async () => {
 
 const handleDelete = async (row) => {
   try {
+    if (deletingId.value) {
+      return
+    }
+
+    const confirmed = await confirmDeleteAction(`确定删除用户组 "${row.name}" 吗？`)
+    if (!confirmed) {
+      return
+    }
+
+    deletingId.value = row.id
     await deleteGroup(row.id)
     ElMessage.success('用户组删除成功')
     await loadGroups()
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || '删除用户组失败')
+    ElMessage.error(getRequestErrorMessage(error, '删除用户组失败'))
+  } finally {
+    deletingId.value = null
   }
 }
 
@@ -141,8 +176,8 @@ onMounted(loadAll)
           <p class="helper-text">按用户组聚合用户和权限，便于做批量授权。</p>
         </div>
         <div class="toolbar">
-          <el-button @click="loadAll">刷新</el-button>
-          <el-button type="primary" @click="openCreateDialog">新增用户组</el-button>
+          <el-button :loading="refreshing" @click="loadAll({ refreshIndicator: true })">刷新</el-button>
+          <el-button type="primary" :disabled="submitting || deletingId !== null" @click="openCreateDialog">新增用户组</el-button>
         </div>
       </div>
     </template>
@@ -164,52 +199,68 @@ onMounted(loadAll)
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="scope">
           <div class="actions">
-            <el-button link type="primary" @click="openEditDialog(scope.row)">编辑</el-button>
-            <el-popconfirm title="确定删除这个用户组吗？" @confirm="handleDelete(scope.row)">
-              <template #reference>
-                <el-button link type="danger">删除</el-button>
-              </template>
-            </el-popconfirm>
+            <el-button link type="primary" :disabled="submitting || deletingId !== null" @click="openEditDialog(scope.row)">编辑</el-button>
+            <el-button
+              link
+              type="danger"
+              :loading="deletingId === scope.row.id"
+              :disabled="submitting || (deletingId !== null && deletingId !== scope.row.id)"
+              @click="handleDelete(scope.row)"
+            >
+              删除
+            </el-button>
           </div>
         </template>
       </el-table-column>
+      <template #empty>
+        <el-empty class="table-empty" description="当前还没有用户组，建议先创建组织分组方案。" :image-size="88" />
+      </template>
     </el-table>
 
-    <el-dialog v-model="dialogVisible" :title="isCreateMode ? '新增用户组' : '编辑用户组'" width="560px">
+    <el-drawer
+      v-model="dialogVisible"
+      class="form-drawer"
+      :title="isCreateMode ? '新增用户组' : '编辑用户组'"
+      direction="rtl"
+      size="min(560px, 92vw)"
+      append-to-body
+      :close-on-click-modal="false"
+      :close-on-press-escape="!submitting"
+    >
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="编码" prop="code">
-              <el-input v-model="form.code" maxlength="50" placeholder="如 ADMIN" />
+              <el-input v-model="form.code" :disabled="submitting" maxlength="50" placeholder="如 ADMIN" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="名称" prop="name">
-              <el-input v-model="form.name" maxlength="100" placeholder="请输入名称" />
+              <el-input v-model="form.name" :disabled="submitting" maxlength="100" placeholder="请输入名称" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-form-item label="说明">
-          <el-input v-model="form.description" maxlength="255" placeholder="请输入用户组说明" />
+          <el-input v-model="form.description" :disabled="submitting" maxlength="255" placeholder="请输入用户组说明" />
         </el-form-item>
         <el-form-item label="绑定用户">
-          <el-select v-model="form.userIds" multiple filterable placeholder="请选择用户" style="width: 100%">
+          <el-select v-model="form.userIds" :disabled="submitting" multiple filterable placeholder="请选择用户" style="width: 100%">
             <el-option v-for="item in userOptions" :key="item.id" :label="item.username" :value="item.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="绑定权限">
-          <el-select v-model="form.permissionIds" multiple filterable placeholder="请选择权限" style="width: 100%">
+          <el-select v-model="form.permissionIds" :disabled="submitting" multiple filterable placeholder="请选择权限" style="width: 100%">
             <el-option v-for="item in permissionOptions" :key="item.id" :label="`${item.module} / ${item.code}`" :value="item.id" />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" :loading="submitting" @click="submitForm">保存</el-button>
+        <div class="drawer-footer">
+          <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
+          <el-button type="primary" :loading="submitting" @click="submitForm">{{ submitButtonText }}</el-button>
         </div>
       </template>
-    </el-dialog>
+    </el-drawer>
   </el-card>
 </template>
 
@@ -224,7 +275,7 @@ onMounted(loadAll)
 .header-row,
 .toolbar,
 .actions,
-.dialog-footer {
+.drawer-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -247,5 +298,18 @@ h3 {
 
 .tag-item {
   margin: 0 8px 8px 0;
+}
+
+.form-drawer :deep(.el-drawer__header) {
+  margin-bottom: 0;
+  padding-bottom: 20px;
+}
+
+.form-drawer :deep(.el-drawer__body) {
+  padding-top: 8px;
+}
+
+.table-empty {
+  padding: 28px 0;
 }
 </style>

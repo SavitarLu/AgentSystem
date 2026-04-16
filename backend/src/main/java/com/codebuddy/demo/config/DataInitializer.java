@@ -59,6 +59,14 @@ public class DataInitializer {
             ensureSetting(systemSettingRepository, "report_notice", "报表公告", "欢迎页", "报表查询支持按模块、关键字和时间范围过滤操作记录。");
             ensureSetting(systemSettingRepository, "maintenance_mode", "维护模式", "系统设置", "false");
             ensureSetting(systemSettingRepository, "theme_name", "界面主题", "系统设置", "默认蓝白主题");
+            ensureSetting(systemSettingRepository, "wechat_mp_enabled", "微信公众号授权登录开关", "微信登录", "");
+            ensureSetting(systemSettingRepository, "wechat_mp_app_id", "公众号 AppID", "微信登录", "");
+            ensureSetting(systemSettingRepository, "wechat_mp_app_secret", "公众号 AppSecret", "微信登录", "");
+            ensureSetting(systemSettingRepository, "wechat_mp_redirect_uri", "微信 OAuth 回调地址", "微信登录", "");
+            ensureSetting(systemSettingRepository, "wechat_mp_frontend_login_url", "前端登录页地址", "微信登录", "");
+            ensureSetting(systemSettingRepository, "wechat_mp_scope", "网页授权作用域", "微信登录", "");
+            ensureSetting(systemSettingRepository, "wechat_mp_auto_create_user", "首次微信登录自动创建账号", "微信登录", "");
+            ensureSetting(systemSettingRepository, "wechat_mp_default_group_code", "自动创建账号默认用户组编码", "微信登录", "");
         };
     }
 

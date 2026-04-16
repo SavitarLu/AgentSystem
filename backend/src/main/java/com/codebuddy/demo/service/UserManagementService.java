@@ -13,6 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 
@@ -48,13 +49,19 @@ public class UserManagementService {
 
     @Transactional
     public UserResponse createUser(UserCreateRequest request, String operator) {
-        if (userAccountRepository.existsByUsername(request.username())) {
+        String username = request.username().trim();
+        String wechatOpenId = normalizeWechatOpenId(request.wechatOpenId());
+        if (userAccountRepository.existsByUsername(username)) {
             throw new ConflictException("用户名已存在");
+        }
+        if (StringUtils.hasText(wechatOpenId) && userAccountRepository.existsByWechatOpenId(wechatOpenId)) {
+            throw new ConflictException("微信 OpenID 已绑定其他账号");
         }
 
         UserAccount user = new UserAccount();
-        user.setUsername(request.username().trim());
+        user.setUsername(username);
         user.setPassword(passwordEncoder.encode(request.password().trim()));
+        user.setWechatOpenId(wechatOpenId);
         UserAccount saved = userAccountRepository.save(user);
         auditLogService.record("用户管理", "创建用户", operator, "创建用户 " + saved.getUsername());
         return toResponse(saved);
@@ -63,13 +70,21 @@ public class UserManagementService {
     @Transactional
     public UserResponse updateUser(Long id, UserUpdateRequest request, String operator) {
         UserAccount user = findUser(id);
+        String username = request.username().trim();
+        String wechatOpenId = normalizeWechatOpenId(request.wechatOpenId());
 
-        if (!user.getUsername().equals(request.username()) && userAccountRepository.existsByUsername(request.username())) {
+        if (!user.getUsername().equals(username) && userAccountRepository.existsByUsername(username)) {
             throw new ConflictException("用户名已存在");
+        }
+        if (!java.util.Objects.equals(user.getWechatOpenId(), wechatOpenId)
+                && StringUtils.hasText(wechatOpenId)
+                && userAccountRepository.existsByWechatOpenId(wechatOpenId)) {
+            throw new ConflictException("微信 OpenID 已绑定其他账号");
         }
 
         String previousUsername = user.getUsername();
-        user.setUsername(request.username().trim());
+        user.setUsername(username);
+        user.setWechatOpenId(wechatOpenId);
         if (request.password() != null && !request.password().isBlank()) {
             user.setPassword(passwordEncoder.encode(request.password().trim()));
         }
@@ -97,6 +112,13 @@ public class UserManagementService {
     }
 
     private UserResponse toResponse(UserAccount user) {
-        return new UserResponse(user.getId(), user.getUsername());
+        return new UserResponse(user.getId(), user.getUsername(), user.getWechatOpenId());
+    }
+
+    private String normalizeWechatOpenId(String wechatOpenId) {
+        if (!StringUtils.hasText(wechatOpenId)) {
+            return null;
+        }
+        return wechatOpenId.trim();
     }
 }

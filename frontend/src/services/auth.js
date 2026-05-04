@@ -94,6 +94,25 @@ export const getReportData = async (params = {}) => {
   return data
 }
 
+export const getBabyCareRecords = async (params = {}) => {
+  const { data } = await http.get('/baby-care/records', { params })
+  return data
+}
+
+export const createBabyCareRecord = async (payload) => {
+  const { data } = await http.post('/baby-care/records', payload)
+  return data
+}
+
+export const deleteBabyCareRecord = async (id) => {
+  await http.delete(`/baby-care/records/${id}`)
+}
+
+export const getBabyCareReport = async (params = {}) => {
+  const { data } = await http.get('/baby-care/report', { params })
+  return data
+}
+
 export const getSettings = async () => {
   const { data } = await http.get('/settings')
   return data

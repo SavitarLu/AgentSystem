@@ -39,19 +39,26 @@ public class DataInitializer {
             PermissionItem permissionManage = ensurePermission(permissionItemRepository, "PERMISSION_MANAGE", "权限管理", "组织权限", "维护权限点定义");
             PermissionItem reportView = ensurePermission(permissionItemRepository, "REPORT_VIEW", "报表查询", "报表分析", "查询系统审计日志与统计信息");
             PermissionItem settingManage = ensurePermission(permissionItemRepository, "SETTING_MANAGE", "系统设置", "系统设置", "维护系统配置项");
+            PermissionItem babyCareManage = ensurePermission(permissionItemRepository, "BABY_CARE_MANAGE", "宝宝记录", "宝宝照护", "记录新生儿喝奶与便便时间并查看照护报表");
 
-            userGroupRepository.findAll().stream()
-                    .filter(group -> "ADMIN".equals(group.getCode()))
-                    .findFirst()
+            UserGroup adminGroup = userGroupRepository.findByCode("ADMIN")
                     .orElseGet(() -> {
                         UserGroup group = new UserGroup();
                         group.setCode("ADMIN");
                         group.setName("超级管理员");
                         group.setDescription("拥有全部菜单与管理能力");
-                        group.setUsers(new LinkedHashSet<>(List.of(admin)));
-                        group.setPermissions(new LinkedHashSet<>(List.of(userManage, groupManage, permissionManage, reportView, settingManage)));
-                        return userGroupRepository.save(group);
+                        group.setUsers(new LinkedHashSet<>());
+                        group.setPermissions(new LinkedHashSet<>());
+                        return group;
                     });
+            ensureGroupUser(adminGroup, admin);
+            ensureGroupPermission(adminGroup, userManage);
+            ensureGroupPermission(adminGroup, groupManage);
+            ensureGroupPermission(adminGroup, permissionManage);
+            ensureGroupPermission(adminGroup, reportView);
+            ensureGroupPermission(adminGroup, settingManage);
+            ensureGroupPermission(adminGroup, babyCareManage);
+            userGroupRepository.save(adminGroup);
 
             ensureSetting(systemSettingRepository, "system_title", "系统标题", "界面配置", "智能执行系统");
             ensureSetting(systemSettingRepository, "welcome_notice", "欢迎公告", "欢迎页", "欢迎进入智能执行系统，所有用户、权限与配置变更都会进入审计日志。");
@@ -102,5 +109,21 @@ public class DataInitializer {
                     setting.setValue(value);
                     return repository.save(setting);
                 });
+    }
+
+    private void ensureGroupUser(UserGroup group, UserAccount user) {
+        boolean exists = group.getUsers().stream()
+                .anyMatch(item -> item.getId() != null && item.getId().equals(user.getId()));
+        if (!exists) {
+            group.getUsers().add(user);
+        }
+    }
+
+    private void ensureGroupPermission(UserGroup group, PermissionItem permission) {
+        boolean exists = group.getPermissions().stream()
+                .anyMatch(item -> permission.getCode().equals(item.getCode()));
+        if (!exists) {
+            group.getPermissions().add(permission);
+        }
     }
 }

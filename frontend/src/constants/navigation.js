@@ -30,6 +30,12 @@ export const protectedRoutes = [
     meta: { requiresAuth: true, title: '报表查询', permission: 'REPORT_VIEW' },
   },
   {
+    path: 'baby-care',
+    name: 'baby-care',
+    component: () => import('../views/BabyCareView.vue'),
+    meta: { requiresAuth: true, title: '宝宝记录', permission: 'BABY_CARE_MANAGE' },
+  },
+  {
     path: 'settings',
     name: 'settings',
     component: () => import('../views/SystemSettingsView.vue'),

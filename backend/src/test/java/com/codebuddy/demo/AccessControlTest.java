@@ -74,6 +74,11 @@ class AccessControlTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("当前账号缺少权限: USER_MANAGE"));
+
+        mockMvc.perform(get("/api/baby-care/report")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("当前账号缺少权限: BABY_CARE_MANAGE"));
     }
 
     @Test

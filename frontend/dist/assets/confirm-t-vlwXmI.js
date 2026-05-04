@@ -1,1 +1,0 @@
-import{F as o}from"./vendor-element-plus-CX0l4bd1.js";const a=async(t,c="删除确认")=>{try{return await o.confirm(t,c,{type:"warning",confirmButtonText:"确认删除",cancelButtonText:"取消",closeOnClickModal:!1,closeOnPressEscape:!0,autofocus:!1}),!0}catch(e){if(e==="cancel"||e==="close")return!1;throw e}};export{a as c};

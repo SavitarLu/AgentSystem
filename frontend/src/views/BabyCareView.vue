@@ -2,7 +2,14 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { confirmDeleteAction } from '../utils/confirm'
-import { createBabyCareRecord, deleteBabyCareRecord, getBabyCareRecords, getBabyCareReport } from '../services/auth'
+import {
+  createBabyCareRecord,
+  deleteBabyCareRecord,
+  getBabyCareProfile,
+  getBabyCareRecords,
+  getBabyCareReport,
+  updateBabyCareProfile,
+} from '../services/auth'
 import { getRequestErrorMessage } from '../utils/feedback'
 
 const recordTypes = [
@@ -12,13 +19,24 @@ const recordTypes = [
 
 const loading = ref(false)
 const submitting = ref(false)
+const profileSaving = ref(false)
 const deletingId = ref(null)
+const profileFormRef = ref()
 const formRef = ref()
 const records = ref([])
 const report = ref({
   summary: { feedingCount: 0, stoolCount: 0, totalAmountMl: 0, lastFeedingAt: '', lastStoolAt: '' },
   days: [],
   records: [],
+})
+const todayReport = ref({
+  summary: { feedingCount: 0, stoolCount: 0, totalAmountMl: 0, lastFeedingAt: '', lastStoolAt: '' },
+  days: [],
+  records: [],
+})
+
+const profileForm = reactive({
+  birthDate: '',
 })
 
 const form = reactive({
@@ -35,7 +53,9 @@ const filters = reactive({
 
 const reportRange = ref([])
 
+const profileButtonText = computed(() => (profileSaving.value ? '保存中...' : profileForm.birthDate ? '保存出生日期' : '先保存出生日期'))
 const submitButtonText = computed(() => (submitting.value ? '记录中...' : '保存记录'))
+const todayTotalAmountMl = computed(() => todayReport.value?.summary?.totalAmountMl || 0)
 const emptyDescription = computed(() => {
   if (filters.type || filters.dateRange?.length === 2) {
     return '当前筛选条件下没有宝宝照护记录。'
@@ -75,6 +95,42 @@ const formatAmount = (amountMl) => {
   return `${amountMl} ml`
 }
 
+const formatReferenceTotal = (reference) => {
+  if (!reference?.dailyTotalRange) {
+    return '-'
+  }
+  return `${reference.dailyTotalRange} ml`
+}
+
+const formatFeedingReference = (reference) => {
+  if (!reference) {
+    return '-'
+  }
+  const intervalText = reference.intervalHoursRange ? `，间隔 ${reference.intervalHoursRange}h` : ''
+  return `单次 ${reference.singleAmountRange} ml，每日 ${reference.dailyCountRange} 次${intervalText}`
+}
+
+const resolveComparisonTag = (status) => {
+  const tagMap = {
+    IN_RANGE: 'success',
+    LOW: 'warning',
+    HIGH: 'danger',
+  }
+  return tagMap[status] || 'info'
+}
+
+const formatDailyTotalComparison = (row) => {
+  if (row.dailyTotalStatus === 'LOW') {
+    return `偏低 ${Math.abs(row.dailyTotalDiffMl || 0)} ml`
+  }
+  if (row.dailyTotalStatus === 'HIGH') {
+    return `偏高 ${Math.abs(row.dailyTotalDiffMl || 0)} ml`
+  }
+  return row.dailyTotalStatusName || '-'
+}
+
+const disableFutureDate = (date) => date.getTime() > Date.now()
+
 const loadData = async () => {
   loading.value = true
   try {
@@ -92,17 +148,45 @@ const loadData = async () => {
       reportParams.startDate = reportRange.value[0]
       reportParams.endDate = reportRange.value[1]
     }
+    const today = createDateValue()
 
-    const [recordsData, reportData] = await Promise.all([
+    const [profileData, recordsData, reportData, todayReportData] = await Promise.all([
+      getBabyCareProfile(),
       getBabyCareRecords(recordParams),
       getBabyCareReport(reportParams),
+      getBabyCareReport({ startDate: today, endDate: today }),
     ])
+    profileForm.birthDate = profileData.birthDate || ''
     records.value = recordsData
     report.value = reportData
+    todayReport.value = todayReportData
   } catch (error) {
     ElMessage.error(getRequestErrorMessage(error, '加载宝宝记录失败'))
   } finally {
     loading.value = false
+  }
+}
+
+const saveProfile = async () => {
+  if (!profileFormRef.value || profileSaving.value) {
+    return
+  }
+
+  const valid = await profileFormRef.value.validate().catch(() => false)
+  if (!valid) {
+    return
+  }
+
+  profileSaving.value = true
+  try {
+    const profile = await updateBabyCareProfile({ birthDate: profileForm.birthDate })
+    profileForm.birthDate = profile.birthDate || ''
+    ElMessage.success('宝宝出生日期已保存')
+    await loadData()
+  } catch (error) {
+    ElMessage.error(getRequestErrorMessage(error, '保存出生日期失败'))
+  } finally {
+    profileSaving.value = false
   }
 }
 
@@ -187,6 +271,10 @@ const rules = {
   ],
 }
 
+const profileRules = {
+  birthDate: [{ required: true, message: '请选择宝宝出生日期', trigger: 'change' }],
+}
+
 onMounted(() => {
   resetForm()
   const end = new Date()
@@ -199,6 +287,34 @@ onMounted(() => {
 
 <template>
   <div class="page-grid">
+    <el-card class="panel" shadow="never">
+      <template #header>
+        <div class="header-row">
+          <div>
+            <h3>宝宝资料</h3>
+            <p class="helper-text">出生日期只需要保存一次，报表会按日龄自动对照参考奶量。</p>
+          </div>
+          <el-tag v-if="profileForm.birthDate" type="success" effect="light">已填写</el-tag>
+        </div>
+      </template>
+
+      <el-form ref="profileFormRef" :model="profileForm" :rules="profileRules" class="profile-form" label-position="top">
+        <el-form-item label="出生日期" prop="birthDate">
+          <el-date-picker
+            v-model="profileForm.birthDate"
+            :disabled="profileSaving"
+            :disabled-date="disableFutureDate"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="选择宝宝出生日期"
+          />
+        </el-form-item>
+        <el-form-item class="form-actions">
+          <el-button type="primary" :loading="profileSaving" @click="saveProfile">{{ profileButtonText }}</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+
     <el-card class="panel" shadow="never">
       <template #header>
         <div class="header-row">
@@ -254,7 +370,7 @@ onMounted(() => {
     <div class="stats-grid">
       <el-card class="panel stat-card" shadow="never"><span>喝奶次数</span><strong>{{ report.summary.feedingCount }}</strong></el-card>
       <el-card class="panel stat-card" shadow="never"><span>便便次数</span><strong>{{ report.summary.stoolCount }}</strong></el-card>
-      <el-card class="panel stat-card" shadow="never"><span>总奶量</span><strong>{{ report.summary.totalAmountMl }} ml</strong></el-card>
+      <el-card class="panel stat-card" shadow="never"><span>今日奶量</span><strong>{{ todayTotalAmountMl }} ml</strong></el-card>
       <el-card class="panel stat-card" shadow="never"><span>最近喝奶</span><strong>{{ formatDateTime(report.summary.lastFeedingAt) }}</strong></el-card>
     </div>
 
@@ -281,12 +397,28 @@ onMounted(() => {
       </template>
 
       <el-table :data="report.days" border stripe v-loading="loading">
-        <el-table-column prop="date" label="日期" min-width="140" />
+        <el-table-column prop="date" label="日期" min-width="130" />
+        <el-table-column label="日龄" min-width="110">
+          <template #default="scope">{{ scope.row.ageLabel || '-' }}</template>
+        </el-table-column>
         <el-table-column prop="feedingCount" label="喝奶次数" min-width="120" />
-        <el-table-column prop="stoolCount" label="便便次数" min-width="120" />
         <el-table-column label="总奶量" min-width="120">
           <template #default="scope">{{ scope.row.totalAmountMl }} ml</template>
         </el-table-column>
+        <el-table-column label="参考总量" min-width="140">
+          <template #default="scope">{{ formatReferenceTotal(scope.row.feedingReference) }}</template>
+        </el-table-column>
+        <el-table-column label="总量对比" min-width="140">
+          <template #default="scope">
+            <el-tag :type="resolveComparisonTag(scope.row.dailyTotalStatus)" effect="light">
+              {{ formatDailyTotalComparison(scope.row) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="喂养参考" min-width="260" show-overflow-tooltip>
+          <template #default="scope">{{ formatFeedingReference(scope.row.feedingReference) }}</template>
+        </el-table-column>
+        <el-table-column prop="stoolCount" label="便便次数" min-width="120" />
         <el-table-column label="第一条记录" min-width="170">
           <template #default="scope">{{ formatDateTime(scope.row.firstRecordAt) }}</template>
         </el-table-column>
@@ -382,6 +514,7 @@ h3 {
   color: #606266;
 }
 
+.profile-form,
 .record-form,
 .filter-form {
   display: flex;

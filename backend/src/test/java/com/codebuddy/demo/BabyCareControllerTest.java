@@ -17,6 +17,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,6 +36,18 @@ class BabyCareControllerTest {
     @Test
     void shouldCreateBabyCareRecordsAndBuildReport() throws Exception {
         String token = loginAndGetToken("admin", "123456");
+
+        mockMvc.perform(put("/api/baby-care/profile")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"birthDate\":\"2026-04-26\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.birthDate").value("2026-04-26"));
+
+        mockMvc.perform(get("/api/baby-care/profile")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.birthDate").value("2026-04-26"));
 
         MvcResult feedingResult = mockMvc.perform(post("/api/baby-care/records")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
@@ -87,7 +100,13 @@ class BabyCareControllerTest {
                 .andExpect(jsonPath("$.summary.stoolCount").value(1))
                 .andExpect(jsonPath("$.summary.totalAmountMl").value(90))
                 .andExpect(jsonPath("$.days[0].date").value("2026-05-03"))
+                .andExpect(jsonPath("$.days[0].ageInDays").value(8))
+                .andExpect(jsonPath("$.days[0].ageLabel").value("第 8 天"))
                 .andExpect(jsonPath("$.days[0].feedingCount").value(1))
+                .andExpect(jsonPath("$.days[0].feedingReference.label").value("8-15天"))
+                .andExpect(jsonPath("$.days[0].feedingReference.dailyTotalRange").value("400-500"))
+                .andExpect(jsonPath("$.days[0].dailyTotalStatus").value("LOW"))
+                .andExpect(jsonPath("$.days[0].dailyTotalDiffMl").value(-310))
                 .andExpect(jsonPath("$.records[*].type").value(hasItem("STOOL")));
 
         mockMvc.perform(delete("/api/baby-care/records/{id}", feedingId)

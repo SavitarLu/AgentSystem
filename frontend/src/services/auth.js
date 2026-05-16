@@ -99,6 +99,16 @@ export const getBabyCareRecords = async (params = {}) => {
   return data
 }
 
+export const getBabyCareProfile = async () => {
+  const { data } = await http.get('/baby-care/profile')
+  return data
+}
+
+export const updateBabyCareProfile = async (payload) => {
+  const { data } = await http.put('/baby-care/profile', payload)
+  return data
+}
+
 export const createBabyCareRecord = async (payload) => {
   const { data } = await http.post('/baby-care/records', payload)
   return data

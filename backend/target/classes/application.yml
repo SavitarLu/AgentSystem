@@ -19,13 +19,3 @@ app:
   jwt:
     secret: ${APP_JWT_SECRET:dev-only-change-me-to-a-long-random-string}
     expiration-millis: 86400000
-  wechat:
-    mp:
-      enabled: ${APP_WECHAT_MP_ENABLED:false}
-      app-id: ${APP_WECHAT_MP_APP_ID:}
-      app-secret: ${APP_WECHAT_MP_APP_SECRET:}
-      redirect-uri: ${APP_WECHAT_MP_REDIRECT_URI:}
-      frontend-login-url: ${APP_WECHAT_MP_FRONTEND_LOGIN_URL:}
-      scope: ${APP_WECHAT_MP_SCOPE:snsapi_base}
-      auto-create-user: ${APP_WECHAT_MP_AUTO_CREATE_USER:false}
-      default-group-code: ${APP_WECHAT_MP_DEFAULT_GROUP_CODE:}

@@ -39,10 +39,9 @@ class UserControllerTest {
         MvcResult createResult = mockMvc.perform(post("/api/users")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"tester01\",\"password\":\"12345678\",\"wechatOpenId\":\"openid-001\"}"))
+                        .content("{\"username\":\"tester01\",\"password\":\"12345678\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value("tester01"))
-                .andExpect(jsonPath("$.wechatOpenId").value("openid-001"))
                 .andReturn();
 
         JsonNode createdBody = objectMapper.readTree(createResult.getResponse().getContentAsString());
@@ -56,10 +55,9 @@ class UserControllerTest {
         mockMvc.perform(put("/api/users/{id}", userId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"tester02\",\"password\":\"87654321\",\"wechatOpenId\":\"openid-002\"}"))
+                        .content("{\"username\":\"tester02\",\"password\":\"87654321\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("tester02"))
-                .andExpect(jsonPath("$.wechatOpenId").value("openid-002"));
+                .andExpect(jsonPath("$.username").value("tester02"));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -15,6 +15,12 @@ const timer = ref(null)
 const session = computed(() => getAuthSession())
 const currentUser = computed(() => getSessionUser())
 const currentTimeText = computed(() => now.value.toLocaleString('zh-CN', { hour12: false }))
+const statCards = computed(() => [
+  { label: '用户总数', value: stats.value.userCount, icon: 'User', accent: 'var(--accent-blue)' },
+  { label: '用户组数量', value: stats.value.groupCount, icon: 'UserFilled', accent: 'var(--accent-violet)' },
+  { label: '权限点数量', value: stats.value.permissionCount, icon: 'Key', accent: 'var(--accent-teal)' },
+  { label: '审计日志数', value: stats.value.logCount, icon: 'Tickets', accent: 'var(--accent-amber)' },
+])
 const loginTimeText = computed(() => {
   if (!session.value?.loginAt) {
     return '未知'
@@ -92,28 +98,15 @@ onUnmounted(() => {
     </el-row>
 
     <el-row :gutter="20" class="stats-row">
-      <el-col :span="6">
-        <el-card class="panel stat-card" shadow="never">
-          <span class="label">用户总数</span>
-          <strong>{{ stats.userCount }}</strong>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card class="panel stat-card" shadow="never">
-          <span class="label">用户组数量</span>
-          <strong>{{ stats.groupCount }}</strong>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card class="panel stat-card" shadow="never">
-          <span class="label">权限点数量</span>
-          <strong>{{ stats.permissionCount }}</strong>
-        </el-card>
-      </el-col>
-      <el-col :span="6">
-        <el-card class="panel stat-card" shadow="never">
-          <span class="label">审计日志数</span>
-          <strong>{{ stats.logCount }}</strong>
+      <el-col v-for="card in statCards" :key="card.label" :span="6">
+        <el-card class="panel stat-card is-hover-lift" shadow="never">
+          <div class="stat-icon" :style="{ background: card.accent }">
+            <el-icon><component :is="card.icon" /></el-icon>
+          </div>
+          <div class="stat-body">
+            <span class="label">{{ card.label }}</span>
+            <strong>{{ card.value }}</strong>
+          </div>
         </el-card>
       </el-col>
     </el-row>
@@ -144,22 +137,20 @@ onUnmounted(() => {
   gap: 20px;
 }
 
-.panel {
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 24px 60px rgba(31, 45, 61, 0.14);
-  backdrop-filter: blur(18px);
-}
-
 .hero-panel {
   min-height: 280px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 90% -20%, rgba(99, 102, 241, 0.16), transparent 45%),
+    var(--surface);
 }
 
 .eyebrow {
   margin: 0 0 8px;
   font-size: 13px;
   font-weight: 700;
-  color: #409eff;
+  color: var(--brand-strong);
   letter-spacing: 0.16em;
 }
 
@@ -180,21 +171,49 @@ h3 {
   gap: 16px;
 }
 
-.hero-item,
-.stat-card {
+.hero-item {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
 .label {
-  color: #909399;
+  color: var(--text-muted);
   font-size: 13px;
 }
 
-.hero-item strong,
-.stat-card strong {
+.hero-item strong {
   font-size: 24px;
+}
+
+.stat-card :deep(.el-card__body) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  color: #fff;
+  font-size: 24px;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-body strong {
+  font-size: 26px;
+  line-height: 1.1;
 }
 
 .notice-item {

@@ -8,16 +8,7 @@ const loading = ref(false)
 const savingIds = ref([])
 const settings = ref([])
 const draftValues = reactive({})
-const settingHints = {
-  wechat_mp_enabled: '填 true 开启微信公众号网页授权登录，填 false 关闭。',
-  wechat_mp_app_id: '公众号后台的 AppID。',
-  wechat_mp_app_secret: '公众号后台的 AppSecret。',
-  wechat_mp_redirect_uri: '配置为微信网页授权回调地址，例如 https://你的域名/api/auth/wechat/callback 。',
-  wechat_mp_frontend_login_url: '配置为前端登录页完整地址，例如 https://你的域名/login 。',
-  wechat_mp_scope: '可填 snsapi_base 或 snsapi_userinfo，默认推荐 snsapi_base。',
-  wechat_mp_auto_create_user: '填 true 后，首次授权的新微信会自动创建系统账号。',
-  wechat_mp_default_group_code: '自动创建账号时要加入的用户组编码，例如 ADMIN；不填则只创建账号不分配权限。',
-}
+const settingHints = {}
 
 const groupedSettings = computed(() => {
   return settings.value.reduce((acc, item) => {

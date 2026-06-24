@@ -5,23 +5,6 @@ export const login = async (payload) => {
   return data
 }
 
-export const getWeChatLoginStatus = async () => {
-  const { data } = await http.get('/auth/wechat/status')
-  return data
-}
-
-export const getWeChatAuthorizeUrl = async (redirect) => {
-  const { data } = await http.get('/auth/wechat/authorize-url', {
-    params: { redirect },
-  })
-  return data
-}
-
-export const exchangeWeChatTicket = async (ticket) => {
-  const { data } = await http.post('/auth/wechat/exchange', { ticket })
-  return data
-}
-
 export const getCurrentUser = async () => {
   const { data } = await http.get('/auth/me')
   return data
@@ -91,35 +74,6 @@ export const deletePermission = async (id) => {
 
 export const getReportData = async (params = {}) => {
   const { data } = await http.get('/reports', { params })
-  return data
-}
-
-export const getBabyCareRecords = async (params = {}) => {
-  const { data } = await http.get('/baby-care/records', { params })
-  return data
-}
-
-export const getBabyCareProfile = async () => {
-  const { data } = await http.get('/baby-care/profile')
-  return data
-}
-
-export const updateBabyCareProfile = async (payload) => {
-  const { data } = await http.put('/baby-care/profile', payload)
-  return data
-}
-
-export const createBabyCareRecord = async (payload) => {
-  const { data } = await http.post('/baby-care/records', payload)
-  return data
-}
-
-export const deleteBabyCareRecord = async (id) => {
-  await http.delete(`/baby-care/records/${id}`)
-}
-
-export const getBabyCareReport = async (params = {}) => {
-  const { data } = await http.get('/baby-care/report', { params })
   return data
 }
 

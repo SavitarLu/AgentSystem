@@ -9,8 +9,6 @@ public record UserCreateRequest(
         String username,
         @NotBlank(message = "密码不能为空")
         @Size(min = 6, max = 100, message = "密码长度需在6到100之间")
-        String password,
-        @Size(max = 128, message = "微信 OpenID 长度不能超过128")
-        String wechatOpenId
+        String password
 ) {
 }

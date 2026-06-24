@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -p \"require\\('./node_modules/@element-plus/icons-vue/package.json'\\).version\")",
+      "Bash(npm run *)",
+      "Bash(rm -v controller/BabyCareController.java service/BabyCareService.java model/BabyCareRecord.java model/BabyCareRecordType.java model/BabyProfile.java repository/BabyCareRecordRepository.java repository/BabyProfileRepository.java dto/BabyCareDailyReportResponse.java dto/BabyCareFeedingReferenceResponse.java dto/BabyCareRecordRequest.java dto/BabyCareRecordResponse.java dto/BabyCareReportResponse.java dto/BabyCareReportSummaryResponse.java dto/BabyProfileRequest.java dto/BabyProfileResponse.java)",
+      "Bash(rm -v service/WeChatAuthService.java service/WeChatOAuthClient.java service/HttpWeChatOAuthClient.java config/WeChatMpConfig.java config/WeChatMpProperties.java dto/WeChatAuthorizeUrlResponse.java dto/WeChatLoginStatusResponse.java dto/WeChatTicketExchangeRequest.java)",
+      "Bash(rm -v /Users/luxinyu/work/个人/git/AgentSystem/backend/src/test/java/com/codebuddy/demo/BabyCareControllerTest.java)",
+      "Bash(rm -v /Users/luxinyu/work/个人/git/AgentSystem/frontend/src/views/BabyCareView.vue)",
+      "Bash(echo \"exit: $? \\(1 = no matches, good\\)\")",
+      "Bash(echo \"exit: $? \\(1 = clean\\)\")",
+      "Bash(echo \"exit: $? \\(1=clean\\)\")",
+      "Bash(grep -rniE \"wechat|baby|openid|微信|宝宝\" backend/src frontend/src frontend/index.html)",
+      "Bash(echo \"exit=$? \\(1=完全干净\\)\")"
+    ]
+  }
+}

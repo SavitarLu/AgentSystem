@@ -5,7 +5,7 @@ import { getReportData } from '../services/auth'
 import { getRequestErrorMessage } from '../utils/feedback'
 
 const loading = ref(false)
-const modules = ['登录鉴权', '用户管理', '用户组管理', '权限管理', '系统设置', '宝宝记录']
+const modules = ['登录鉴权', '用户管理', '用户组管理', '权限管理', '系统设置']
 const filters = reactive({
   module: '',
   keyword: '',

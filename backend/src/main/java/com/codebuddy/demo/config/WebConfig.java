@@ -34,7 +34,6 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/groups/**",
                         "/api/permissions/**",
                         "/api/reports/**",
-                        "/api/baby-care/**",
                         "/api/settings/**"
                 );
     }

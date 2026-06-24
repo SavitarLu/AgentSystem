@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import {
   ElAlert,
   ElAside,
+  ElAvatar,
   ElButton,
   ElCard,
   ElCarousel,
@@ -17,6 +18,7 @@ import {
   ElForm,
   ElFormItem,
   ElHeader,
+  ElIcon,
   ElInput,
   ElInputNumber,
   ElLoading,
@@ -34,15 +36,23 @@ import {
   ElTimeline,
   ElTimelineItem,
 } from 'element-plus'
+import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import 'element-plus/dist/index.css'
+import './styles/global.css'
 import App from './App.vue'
 import router from './router'
 
 const app = createApp(App)
 
+// 全局注册所有 Element Plus 图标，模板里可直接用 <el-icon><House /></el-icon>
+for (const [name, component] of Object.entries(ElementPlusIconsVue)) {
+  app.component(name, component)
+}
+
 ;[
   ElAlert,
   ElAside,
+  ElAvatar,
   ElButton,
   ElCard,
   ElCarousel,
@@ -58,6 +68,7 @@ const app = createApp(App)
   ElForm,
   ElFormItem,
   ElHeader,
+  ElIcon,
   ElInput,
   ElInputNumber,
   ElMain,

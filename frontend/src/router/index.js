@@ -29,7 +29,6 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const loggedIn = isAuthenticated()
-  const hasWechatCallback = Boolean(to.query.wechatTicket || to.query.wechatError)
 
   if (to.meta.requiresAuth && !loggedIn) {
     return {
@@ -38,7 +37,7 @@ router.beforeEach((to) => {
     }
   }
 
-  if (to.meta.guestOnly && loggedIn && !hasWechatCallback) {
+  if (to.meta.guestOnly && loggedIn) {
     return '/welcome'
   }
 

@@ -23,7 +23,6 @@ const form = reactive({
   id: null,
   username: '',
   password: '',
-  wechatOpenId: '',
 })
 
 const filteredUsers = computed(() => {
@@ -31,17 +30,13 @@ const filteredUsers = computed(() => {
   if (!value) {
     return users.value
   }
-  return users.value.filter((item) => {
-    const username = item.username.toLowerCase()
-    const wechatOpenId = String(item.wechatOpenId || '').toLowerCase()
-    return username.includes(value) || wechatOpenId.includes(value)
-  })
+  return users.value.filter((item) => item.username.toLowerCase().includes(value))
 })
 const emptyDescription = computed(() => {
   if (keyword.value.trim()) {
-    return '没有找到匹配的用户名或微信 OpenID，试试更短的关键字。'
+    return '没有找到匹配的用户名，试试更短的关键字。'
   }
-  return '当前还没有用户数据，可以先新增一个账号，或给已有账号绑定微信 OpenID。'
+  return '当前还没有用户数据，可以先新增一个账号。'
 })
 
 const isCreateMode = computed(() => dialogMode.value === 'create')
@@ -96,7 +91,6 @@ const openCreateDialog = async () => {
   form.id = null
   form.username = ''
   form.password = ''
-  form.wechatOpenId = ''
   dialogVisible.value = true
   await nextTick()
   formRef.value?.clearValidate()
@@ -107,7 +101,6 @@ const openEditDialog = async (row) => {
   form.id = row.id
   form.username = row.username
   form.password = ''
-  form.wechatOpenId = row.wechatOpenId || ''
   dialogVisible.value = true
   await nextTick()
   formRef.value?.clearValidate()
@@ -130,14 +123,12 @@ const submitForm = async () => {
       await createUser({
         username: form.username.trim(),
         password: form.password.trim(),
-        wechatOpenId: form.wechatOpenId.trim() || null,
       })
       ElMessage.success('用户创建成功')
     } else {
       const previousUsername = users.value.find((item) => item.id === form.id)?.username
       const payload = {
         username: form.username.trim(),
-        wechatOpenId: form.wechatOpenId.trim() || null,
       }
       if (form.password.trim()) {
         payload.password = form.password.trim()
@@ -199,10 +190,10 @@ onMounted(loadUsers)
       <div class="header-row">
         <div>
           <h3>用户管理</h3>
-          <p class="helper-text">维护登录账号，支持新增、编辑、删除、检索与绑定微信公众号 OpenID。</p>
+          <p class="helper-text">维护登录账号，支持新增、编辑、删除与检索。</p>
         </div>
         <div class="toolbar">
-          <el-input v-model="keyword" :disabled="loading || submitting" placeholder="搜索用户名或微信 OpenID" clearable style="width: 260px" />
+          <el-input v-model="keyword" :disabled="loading || submitting" placeholder="搜索用户名" clearable style="width: 260px" />
           <el-button :loading="refreshing" @click="loadUsers({ refreshIndicator: true })">刷新</el-button>
           <el-button type="primary" :disabled="submitting || deletingId !== null" @click="openCreateDialog">新增用户</el-button>
         </div>
@@ -211,13 +202,7 @@ onMounted(loadUsers)
 
     <el-table :data="filteredUsers" border stripe v-loading="loading">
       <el-table-column prop="id" label="ID" width="100" />
-      <el-table-column prop="username" label="用户名" min-width="260" />
-      <el-table-column label="微信 OpenID" min-width="260">
-        <template #default="scope">
-          <span v-if="scope.row.wechatOpenId">{{ scope.row.wechatOpenId }}</span>
-          <span v-else class="muted-text">未绑定</span>
-        </template>
-      </el-table-column>
+      <el-table-column prop="username" label="用户名" min-width="320" />
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="scope">
           <div class="actions">
@@ -262,14 +247,6 @@ onMounted(loadUsers)
             :placeholder="isCreateMode ? '请输入密码' : '留空表示不修改密码'"
           />
         </el-form-item>
-        <el-form-item label="微信 OpenID">
-          <el-input
-            v-model="form.wechatOpenId"
-            :disabled="submitting"
-            maxlength="128"
-            placeholder="可选，填入后可用公众号网页授权直接登录"
-          />
-        </el-form-item>
       </el-form>
       <template #footer>
         <div class="drawer-footer">
@@ -311,10 +288,6 @@ h3 {
 .helper-text {
   margin: 8px 0 0;
   color: #606266;
-}
-
-.muted-text {
-  color: #909399;
 }
 
 .form-drawer :deep(.el-drawer__header) {
